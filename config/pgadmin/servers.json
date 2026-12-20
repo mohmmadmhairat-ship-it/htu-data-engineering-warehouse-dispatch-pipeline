@@ -1,0 +1,23 @@
+{
+    "Servers": {
+        "1":{
+            "Name": "dispatch-db (Source)",
+            "Group": "Warehouse Dispatch",
+            "Host": "dispatch-db",
+            "Port": 5432,
+            "MaintenanceDB": "dispatch_ops",
+            "Username": "postgres",
+            "SSLMode": "prefer"
+        },
+        "2":{
+            "Name": "dispatch-dw (Warehouse)",
+            "Group": "Warehouse Dispatch",
+            "Host": "dispatch-dw",
+            "Port": 5432,
+            "MaintenanceDB": "dispatch_warehouse",
+            "Username": "postgres",
+            "SSLMode": "prefer"
+
+        }
+    }
+}

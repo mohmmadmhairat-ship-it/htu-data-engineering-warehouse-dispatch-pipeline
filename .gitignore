@@ -1,0 +1,30 @@
+# Secrets
+.env
+
+#Local Data volumes
+data/
+landing/
+silver/
+gold/
+
+# Python & virtual environments
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Editors, OS & notebooks
+.vscode/
+.DS_Store
+Thumbs.db
+.ipynb_checkpoints/
+spark_output/
+# dbt artifacts
+dbt_project/target/
+dbt_project/dbt_packages/
+dbt_project/logs/
+
+# Airflow
+airflow/logs/
+airflow/airflow.db
+
