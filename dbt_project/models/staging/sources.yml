@@ -1,0 +1,11 @@
+version: 2
+
+sources:
+  - name: raw
+    schema: raw
+    description: "Untouched raw tables loaded from landing files by scripts/ingest.py"
+    tables:
+      - name: dispatches
+      - name: warehouses
+      - name: products
+      - name: ingestion_log

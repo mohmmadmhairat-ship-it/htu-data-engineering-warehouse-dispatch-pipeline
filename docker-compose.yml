@@ -1,0 +1,114 @@
+services:
+# PostgreSQL: the operational source database
+  dispatch-db:
+    image: postgres:16
+    profiles: [core]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${DISPATCH_DB_PASSWORD}
+      POSTGRES_DB: dispatch_ops
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - ./sql/init_source.sql:/docker-entrypoint-initdb.d/init_source.sql:ro
+      - dispatch_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d dispatch_ops"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+#PostgreSQL: destination data warehouse (raw, staging, analytics) 
+  dispatch-dw:
+    image: postgres:16
+    profiles: [core]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${DISPATCH_DW_PASSWORD}
+      POSTGRES_DB: dispatch_warehouse
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - ./sql/init_schemas.sql:/docker-entrypoint-initdb.d/init_schemas.sql:ro
+      - dispatch_dw_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d dispatch_warehouse"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+# Mock REST API: product catalogue JSON endpoint
+  product-api:
+    build:
+      context: ./api
+    profiles: [core]
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+    # pgAdmin: view and query PostgreSQL in the browser at http://localhost:5050
+  pgadmin:
+    image: dpage/pgadmin4:9.18
+    profiles: [core]
+    environment:
+      PGADMIN_DEFAULT_EMAIL: student@example.com
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD}
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False"
+    ports:
+      - "127.0.0.1:5050:80"
+    volumes:
+      - ./config/pgadmin/servers.json:/pgadmin4/servers.json:ro 
+    depends_on:
+      dispatch-db:
+        condition: service_healthy
+      dispatch-dw:
+        condition: service_healthy
+# PySpark: interactive notebook & Parquet development at http://localhost:8888
+  spark:
+    image: quay.io/jupyter/pyspark-notebook:2026-09-07
+    profiles: ["spark"]
+    ports:
+      - "127.0.0.1:8888:8888"
+    volumes:
+      - ./:/home/jovyan/work
+    command:
+      - start-notebook.py
+      - --ServerApp.root_dir=/home/jovyan/work
+      - --IdentityProvider.token=
+
+# Apache Airflow 3.4 + Java 17 + PySpark + dbt at http://localhost:8080  
+  airflow:
+    build:
+      context: ./docker/airflow
+    image: dispatch_airflow
+    profiles: ["airflow"]
+    hostname: airflow
+    command: ['bash','-c','echo "{\"admin\": \"$$AIRFLOW_PASSWORD\"}" > /opt/airflow/passwords.json && exec airflow standalone']
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW_PASSWORD: ${AIRFLOW_PASSWORD}
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_PASSWORDS_FILE: /opt/airflow/passwords.json
+      DISPATCH_DB_HOST: dispatch-db
+      DISPATCH_DB_PORT: "5432"
+      DISPATCH_DB_NAME: dispatch_ops 
+      DISPATCH_DB_PASSWORD: ${DISPATCH_DB_PASSWORD}
+      DISPATCH_DW_HOST: dispatch-dw
+      DISPATCH_DW_PORT: "5432"
+      DISPATCH_DW_NAME: dispatch_warehouse
+      DISPATCH_DW_PASSWORD: ${DISPATCH_DW_PASSWORD}
+      POSTGRES_USER: ${POSTGRES_USER}
+      PRODUCT_API_URL: http://product-api:8000/api/products
+      LANDING_DIR: /opt/airflow/dispatch/data/landing
+    volumes:
+      - airflow_data:/opt/airflow
+      - ./airflow/dags:/opt/airflow/dags
+      - ./:/opt/airflow/dispatch
+volumes:
+  dispatch_db_data:
+  dispatch_dw_data:
+  airflow_data:
