@@ -1,0 +1,45 @@
+version: 2
+
+models:
+  - name: mart_daily_warehouse_dispatch
+    description: "Daily completed dispatch units, outbound weight (kg), and distinct shipments per (actual_dispatch_date, warehouse_id, product_category)."
+    columns:
+      - name: actual_dispatch_date
+        data_tests:
+          - not_null
+      - name: warehouse_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_warehouses')
+                field: warehouse_id
+      - name: product_category
+        data_tests:
+          - not_null
+      - name: total_units_dispatched
+        data_tests:
+          - not_null
+      - name: total_weight_kg
+        data_tests:
+          - not_null
+
+  - name: mart_dispatch_on_time_kpi
+    description: "Daily on-time dispatch and cancellation KPIs per (planned_dispatch_date, warehouse_id) at distinct dispatch_id grain."
+    columns:
+      - name: planned_dispatch_date
+        data_tests:
+          - not_null
+      - name: warehouse_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_warehouses')
+                field: warehouse_id
+      - name: total_scheduled_dispatches
+        data_tests:
+          - not_null
+      - name: total_completed_dispatches
+        data_tests:
+          - not_null

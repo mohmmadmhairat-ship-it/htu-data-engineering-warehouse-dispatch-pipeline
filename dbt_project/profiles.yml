@@ -1,0 +1,12 @@
+dispatch_dbt:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: "{{ env_var('DISPATCH_DW_HOST', 'localhost') }}"
+      port: "{{ env_var('DISPATCH_DW_PORT', '5434') | as_number }}"
+      user: "{{ env_var('POSTGRES_USER', 'postgres') }}"
+      password: "{{ env_var('DISPATCH_DW_PASSWORD') }}"
+      dbname: "{{ env_var('DISPATCH_DW_NAME', 'dispatch_warehouse') }}"
+      schema: staging
+      threads: 4

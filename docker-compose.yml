@@ -92,8 +92,8 @@ services:
     environment:
       AIRFLOW__CORE__LOAD_EXAMPLES: "false"
       AIRFLOW_PASSWORD: ${AIRFLOW_PASSWORD}
-      AIRFLOW__CORE_SIMPLE_AUTH_MANAGER_PASSWORDS_FILE: /opt/airflow/passwords.json
-      DISPATCH_DB_HOST: dispatch-db 
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_PASSWORDS_FILE: /opt/airflow/passwords.json
+      DISPATCH_DB_HOST: dispatch-db
       DISPATCH_DB_PORT: "5432"
       DISPATCH_DB_NAME: dispatch_ops 
       DISPATCH_DB_PASSWORD: ${DISPATCH_DB_PASSWORD}
@@ -103,6 +103,7 @@ services:
       DISPATCH_DW_PASSWORD: ${DISPATCH_DW_PASSWORD}
       POSTGRES_USER: ${POSTGRES_USER}
       PRODUCT_API_URL: http://product-api:8000/api/products
+      LANDING_DIR: /opt/airflow/dispatch/data/landing
     volumes:
       - airflow_data:/opt/airflow
       - ./airflow/dags:/opt/airflow/dags

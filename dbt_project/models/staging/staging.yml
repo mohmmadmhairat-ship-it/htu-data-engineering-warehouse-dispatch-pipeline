@@ -1,0 +1,72 @@
+version: 2
+
+models:
+  - name: stg_warehouses
+    description: "Cleaned warehouse master reference data (one row per warehouse_id)."
+    columns:
+      - name: warehouse_id
+        description: "Unique warehouse identifier."
+        data_tests:
+          - unique
+          - not_null
+      - name: warehouse_name
+        description: "Display name of the warehouse."
+        data_tests:
+          - not_null
+
+  - name: stg_products
+    description: "Cleaned product catalogue from the mock REST API (one row per product_id)."
+    columns:
+      - name: product_id
+        description: "Unique SKU identifier."
+        data_tests:
+          - unique
+          - not_null
+      - name: category
+        description: "Product category used for reporting rollups."
+        data_tests:
+          - not_null
+      - name: unit_weight_kg
+        description: "Unit shipment weight in kilograms."
+        data_tests:
+          - not_null
+
+  - name: stg_dispatches
+    description: "Cleaned, deduplicated dispatch line items with PII columns removed."
+    columns:
+      - name: line_id
+        description: "Unique dispatch line identifier after deduplication."
+        data_tests:
+          - unique
+          - not_null
+      - name: dispatch_id
+        description: "Parent shipment identifier (can span multiple lines)."
+        data_tests:
+          - not_null
+      - name: warehouse_id
+        description: "Dispatching warehouse; checked against stg_warehouses reference."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_warehouses')
+                field: warehouse_id
+      - name: product_id
+        description: "Dispatched product SKU; checked against stg_products reference."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_products')
+                field: product_id
+      - name: planned_dispatch_date
+        description: "Standardized planned dispatch date."
+        data_tests:
+          - not_null
+      - name: dispatch_status
+        description: "Normalized shipment status."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Completed', 'Cancelled', 'Pending']
